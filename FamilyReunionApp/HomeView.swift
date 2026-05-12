@@ -18,7 +18,7 @@ struct HomeView: View {
             .padding(CrestSpacing.md)
         }
         .porcelainBackground()
-        .navigationTitle("Chase Reunion")
+        .navigationTitle("Home")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -85,9 +85,9 @@ struct HomeView: View {
 
     private var quickStats: some View {
         HStack(spacing: CrestSpacing.sm) {
-            StatCard(value: "\(reunion.attendees.count)", label: "family profiles", systemImage: "person.3.fill")
-            StatCard(value: "42", label: "RSVPs pending", systemImage: "checklist")
-            StatCard(value: "\(reunion.media.count)", label: "featured memories", systemImage: "photo.stack")
+            StatCard(value: "\(reunion.attendees.count)", label: "invited profiles", systemImage: "person.3.fill")
+            StatCard(value: "\(reunion.hosts.count)", label: "current hosts", systemImage: "person.crop.circle.badge.checkmark")
+            StatCard(value: "\(reunion.media.count)", label: "album items", systemImage: "photo.stack")
         }
     }
 
@@ -99,39 +99,52 @@ struct HomeView: View {
                 Button {
                     showingRSVP = true
                 } label: {
-                    HStack {
+                    HStack(alignment: .center, spacing: CrestSpacing.md) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Are you coming this year?")
                                 .font(.headline)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.9)
                             Text("RSVP for your household, lodging, and dietary needs.")
                                 .font(.caption)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .imageScale(.small)
                     }
                 }
                 .buttonStyle(PrimaryCrestButtonStyle())
 
                 ForEach(reunion.polls) { poll in
-                    HStack(alignment: .top, spacing: CrestSpacing.md) {
-                        Image(systemName: "chart.bar.fill")
-                            .foregroundStyle(.crestGold)
-                            .frame(width: 28)
+                    NavigationLink {
+                        PollDetailView(poll: poll)
+                    } label: {
+                        HStack(alignment: .top, spacing: CrestSpacing.md) {
+                            Image(systemName: "chart.bar.fill")
+                                .foregroundStyle(.crestGold)
+                                .frame(width: 28)
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(poll.question)
-                                .font(.headline)
-                                .foregroundStyle(.crestInk)
-                            Text("\(poll.deadline) - Leading: \(poll.leadingOption)")
-                                .font(.caption)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(poll.question)
+                                    .font(.headline)
+                                    .foregroundStyle(.crestInk)
+                                Text("\(poll.deadline) - Leading: \(poll.leadingOption)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
                                 .foregroundStyle(.secondary)
                         }
-
-                        Spacer()
+                        .crestInset(.mist)
                     }
-                    .padding()
-                    .background(.crestMist.opacity(0.45))
-                    .clipShape(RoundedRectangle(cornerRadius: CrestRadius.md, style: .continuous))
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -143,20 +156,31 @@ struct HomeView: View {
             SectionHeader(title: "Pinned announcement")
 
             if let announcement = reunion.announcements.first(where: \.isPinned) {
-                HStack(alignment: .top, spacing: CrestSpacing.md) {
-                    Image(systemName: "megaphone.fill")
-                        .font(.title2)
-                        .foregroundStyle(.crestCrimson)
+                NavigationLink {
+                    AnnouncementDetailView(announcement: announcement)
+                } label: {
+                    HStack(alignment: .top, spacing: CrestSpacing.md) {
+                        Image(systemName: "megaphone.fill")
+                            .font(.title2)
+                            .foregroundStyle(.crestCrimson)
 
-                    VStack(alignment: .leading, spacing: CrestSpacing.xs) {
-                        Text(announcement.title)
-                            .font(.headline)
-                            .foregroundStyle(.crestInk)
-                        Text(announcement.body)
-                            .font(.subheadline)
+                        VStack(alignment: .leading, spacing: CrestSpacing.xs) {
+                            Text(announcement.title)
+                                .font(.headline)
+                                .foregroundStyle(.crestInk)
+                            Text(announcement.body)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer()
+
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
                     }
                 }
+                .buttonStyle(.plain)
             }
         }
         .crestCard()
@@ -164,13 +188,18 @@ struct HomeView: View {
 
     private var memoryStrip: some View {
         VStack(alignment: .leading, spacing: CrestSpacing.md) {
-            SectionHeader(title: "Memory strip", actionTitle: "Open album") {}
+            SectionHeader(title: "Memory strip")
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: CrestSpacing.md) {
                     ForEach(reunion.media) { item in
-                        MediaTile(item: item)
-                            .frame(width: 210)
+                        NavigationLink {
+                            MediaDetailView(item: item)
+                        } label: {
+                            MediaTile(item: item)
+                                .frame(width: 210)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }

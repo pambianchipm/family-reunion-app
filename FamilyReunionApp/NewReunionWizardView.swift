@@ -12,6 +12,7 @@ struct NewReunionWizardView: View {
     @State private var theme = "Golden Roots"
     @State private var scheduleSource = "Copy last year's schedule"
     @State private var lodging = "Cabins, hotel block, and RV parking"
+    @State private var didCreate = false
 
     private let stepTitles = [
         "Year and host",
@@ -25,18 +26,22 @@ struct NewReunionWizardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            progress
+            if didCreate {
+                successView
+            } else {
+                progress
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: CrestSpacing.lg) {
-                    stepHeader
-                    stepContent
+                ScrollView {
+                    VStack(alignment: .leading, spacing: CrestSpacing.lg) {
+                        stepHeader
+                        stepContent
+                    }
+                    .padding(CrestSpacing.md)
                 }
-                .padding(CrestSpacing.md)
-            }
-            .porcelainBackground()
+                .porcelainBackground()
 
-            footer
+                footer
+            }
         }
         .navigationTitle("+ New Reunion")
         .navigationBarTitleDisplayMode(.inline)
@@ -59,7 +64,7 @@ struct NewReunionWizardView: View {
                 .foregroundStyle(.secondary)
         }
         .padding()
-        .background(.crestPorcelain)
+        .background(.white.opacity(0.72))
     }
 
     private var stepHeader: some View {
@@ -83,25 +88,25 @@ struct NewReunionWizardView: View {
             formCard {
                 Stepper("Reunion year: \(year)", value: $year, in: previousReunion.year + 1...previousReunion.year + 10)
                 TextField("Host or co-hosts", text: $host)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
                 helper("The outgoing host can nominate the next host; the matriarch/admin can always adjust it.")
             }
         case 1:
             formCard {
                 TextField("Date range", text: $dateRange)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
                 helper("Default from the design spec: second Saturday of July, with Friday arrival and Sunday brunch.")
             }
         case 2:
             formCard {
                 TextField("Location and venue", text: $location, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
                 helper("Include venue notes, accessibility notes, map links, and repeat-venue details.")
             }
         case 3:
             formCard {
                 TextField("Theme", text: $theme)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
                 ColorSwatchRow()
                 helper("Themes can update the cover image and small accent moments while keeping the crest palette.")
             }
@@ -117,7 +122,7 @@ struct NewReunionWizardView: View {
         case 5:
             formCard {
                 TextField("Lodging and logistics", text: $lodging, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
                 helper("Collect cabin needs, parking, what to bring, dietary toggles, and accessibility notes.")
             }
         default:
@@ -149,20 +154,7 @@ struct NewReunionWizardView: View {
             SummaryRow(label: "Schedule", value: scheduleSource)
             SummaryRow(label: "Logistics", value: lodging)
 
-            ZStack {
-                RoundedRectangle(cornerRadius: CrestRadius.md, style: .continuous)
-                    .fill(.white)
-                    .frame(height: 150)
-
-                VStack {
-                    Image(systemName: "qrcode")
-                        .font(.system(size: 56))
-                        .foregroundStyle(.crestNavy)
-                    Text("CHASE-\(year)")
-                        .font(.headline.monospaced())
-                        .foregroundStyle(.crestCrimson)
-                }
-            }
+            QRPreviewCard(code: "CHASE-\(year)", height: 150, iconSize: 56)
 
             Text("Create Reunion switches the new year into Planning state, grants host editing access, and prepares the invite QR.")
                 .font(.caption)
@@ -177,14 +169,13 @@ struct NewReunionWizardView: View {
                 step = max(step - 1, 0)
             } label: {
                 Text("Back")
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(SecondaryCrestButtonStyle())
             .disabled(step == 0)
 
             Button {
                 if step == stepTitles.count - 1 {
-                    dismiss()
+                    didCreate = true
                 } else {
                     step += 1
                 }
@@ -194,7 +185,7 @@ struct NewReunionWizardView: View {
             .buttonStyle(PrimaryCrestButtonStyle())
         }
         .padding()
-        .background(.crestPorcelain)
+        .background(.white.opacity(0.72))
     }
 
     private func description(for step: Int) -> String {
@@ -214,6 +205,37 @@ struct NewReunionWizardView: View {
         default:
             "Review the new reunion and prepare the invite."
         }
+    }
+
+    private var successView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: CrestSpacing.lg) {
+                VStack(alignment: .leading, spacing: CrestSpacing.md) {
+                    StatusPill(text: "Planning state", color: .crestGold)
+
+                    Text("\(year) reunion created")
+                        .font(.largeTitle.weight(.bold))
+                        .foregroundStyle(.crestInk)
+
+                    Text("\(host) can now use host tools, share the invite QR, and start collecting RSVPs.")
+                        .foregroundStyle(.secondary)
+
+                    QRPreviewCard(code: "CHASE-\(year)", height: 150, iconSize: 56)
+                }
+                .crestCard()
+
+                DemoSuccessBanner(message: "New reunion creation is simulated for this demo.")
+
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Done")
+                }
+                .buttonStyle(PrimaryCrestButtonStyle())
+            }
+            .padding(CrestSpacing.md)
+        }
+        .porcelainBackground()
     }
 }
 

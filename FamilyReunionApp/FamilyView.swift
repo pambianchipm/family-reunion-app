@@ -62,7 +62,10 @@ struct FamilyView: View {
         VStack(spacing: CrestSpacing.md) {
             ForEach(filteredPeople) { person in
                 NavigationLink {
-                    PersonDetailView(person: person)
+                    PersonDetailView(
+                        person: person,
+                        relatives: people.filter { $0.branch == person.branch && $0.id != person.id }
+                    )
                 } label: {
                     PersonRow(person: person)
                 }
@@ -79,10 +82,10 @@ struct FamilyView: View {
             TreeBranchCard(title: "Ruth's children", people: [MockData.bill, MockData.linda])
             TreeBranchCard(title: "Next generation", people: [MockData.maya, MockData.theo])
 
-            Text("Prototype note: the production app should support correction requests, duplicate merges, historical relatives, and guardian-managed child profiles.")
+            Label("Family tree corrections and guardian-managed child profiles will live here.", systemImage: "info.circle.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.top, CrestSpacing.sm)
+                .crestInset(.white)
         }
         .crestCard()
     }
@@ -121,12 +124,13 @@ private struct PersonRow: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.secondary)
         }
-        .crestCard(background: .white.opacity(0.74))
+        .crestCard(background: .white.opacity(0.76))
     }
 }
 
 private struct PersonDetailView: View {
     let person: Person
+    let relatives: [Person]
 
     var body: some View {
         ScrollView {
@@ -141,8 +145,26 @@ private struct PersonDetailView: View {
                     Text(person.relationshipHint)
                         .font(.headline)
                         .foregroundStyle(.crestNavy)
+
+                    Text(person.homeBase)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
+                .crestCard()
+
+                VStack(alignment: .leading, spacing: CrestSpacing.md) {
+                    SectionHeader(title: "About")
+
+                    Text(person.demoBio)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    Label(person.branch, systemImage: "point.3.connected.trianglepath.dotted")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.crestNavy)
+                        .crestInset(.mist)
+                }
                 .crestCard()
 
                 VStack(alignment: .leading, spacing: CrestSpacing.md) {
@@ -157,7 +179,7 @@ private struct PersonDetailView: View {
                 VStack(alignment: .leading, spacing: CrestSpacing.md) {
                     SectionHeader(title: "Profile privacy")
 
-                    Label("Contact details are hidden unless this person shares them.", systemImage: "lock.fill")
+                    Label(person.contactNote, systemImage: "lock.fill")
                         .foregroundStyle(.secondary)
 
                     if person.isChild {
@@ -166,6 +188,29 @@ private struct PersonDetailView: View {
                     }
                 }
                 .crestCard()
+
+                if !relatives.isEmpty {
+                    VStack(alignment: .leading, spacing: CrestSpacing.md) {
+                        SectionHeader(title: "Related relatives")
+
+                        ForEach(relatives) { relative in
+                            HStack(spacing: CrestSpacing.md) {
+                                AvatarView(person: relative, size: 42)
+                                VStack(alignment: .leading) {
+                                    Text(relative.preferredName)
+                                        .font(.headline)
+                                        .foregroundStyle(.crestInk)
+                                    Text(relative.relationshipHint)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                            }
+                            .crestInset(.white)
+                        }
+                    }
+                    .crestCard()
+                }
             }
             .padding(CrestSpacing.md)
         }
@@ -197,9 +242,7 @@ private struct TreeBranchCard: View {
                 }
             }
         }
-        .padding()
-        .background(.crestMist.opacity(0.45))
-        .clipShape(RoundedRectangle(cornerRadius: CrestRadius.md, style: .continuous))
+        .crestInset(.mist)
     }
 }
 

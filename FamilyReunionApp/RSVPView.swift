@@ -11,11 +11,15 @@ struct RSVPView: View {
     @State private var dietaryNeeds = "Vegetarian option for one person"
     @State private var accessibilityNeeds = ""
     @State private var volunteerForPhotos = true
+    @State private var didSubmit = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: CrestSpacing.lg) {
                 header
+                if didSubmit {
+                    DemoSuccessBanner(message: "RSVP saved for this demo session.")
+                }
                 household
                 logistics
                 volunteer
@@ -68,9 +72,7 @@ struct RSVPView: View {
                     .foregroundStyle(.crestNavy)
                 Spacer()
             }
-            .padding()
-            .background(.crestGold.opacity(0.14))
-            .clipShape(RoundedRectangle(cornerRadius: CrestRadius.md, style: .continuous))
+            .crestInset(.gold)
         }
         .crestCard()
     }
@@ -87,7 +89,7 @@ struct RSVPView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                 TextField("Anything the host should know?", text: $dietaryNeeds, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
             }
 
             VStack(alignment: .leading, spacing: CrestSpacing.xs) {
@@ -95,7 +97,7 @@ struct RSVPView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                 TextField("Mobility, seating, captions, etc.", text: $accessibilityNeeds, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .crestFieldChrome()
             }
         }
         .crestCard()
@@ -115,15 +117,16 @@ struct RSVPView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            .crestInset(.white)
         }
         .crestCard()
     }
 
     private var submit: some View {
         Button {
-            dismiss()
+            didSubmit = true
         } label: {
-            Text("Save RSVP")
+            Text(didSubmit ? "Update RSVP" : "Save RSVP")
         }
         .buttonStyle(PrimaryCrestButtonStyle())
     }

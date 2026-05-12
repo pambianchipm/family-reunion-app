@@ -43,6 +43,9 @@ struct Person: Identifiable {
     let attendanceYears: [Int]
     let avatarTone: AvatarTone
     let isChild: Bool
+    var homeBase: String = "Chicago, IL"
+    var demoBio: String = "Loves catching up with cousins and helping preserve family stories."
+    var contactNote: String = "Contact details are shared with approved family members only."
 }
 
 struct Reunion: Identifiable {
@@ -73,6 +76,8 @@ struct ScheduleItem: Identifiable {
     let title: String
     let location: String
     let note: String
+    var detail: String = "The host team will share final reminders before this activity starts."
+    var packingNote: String = "Bring comfortable shoes, water, and anything your household needs."
 }
 
 struct MediaItem: Identifiable {
@@ -83,6 +88,8 @@ struct MediaItem: Identifiable {
     let eventTag: String
     let uploadedBy: String
     let tone: AvatarTone
+    var tags: [String] = []
+    var reactions: Int = 0
 }
 
 struct Memory: Identifiable {
@@ -90,6 +97,7 @@ struct Memory: Identifiable {
     let title: String
     let body: String
     let author: String
+    var year: Int? = nil
 }
 
 struct Poll: Identifiable {
@@ -98,6 +106,7 @@ struct Poll: Identifiable {
     let deadline: String
     let options: [String]
     let leadingOption: String
+    var results: [String: Int] = [:]
 }
 
 struct Announcement: Identifiable {
@@ -105,6 +114,9 @@ struct Announcement: Identifiable {
     let title: String
     let body: String
     let isPinned: Bool
+    var postedBy: String = "Host team"
+    var postedDate: String = "Today"
+    var audience: String = "All family members"
 }
 
 struct SignUp: Identifiable {
@@ -113,4 +125,5 @@ struct SignUp: Identifiable {
     let claimed: Int
     let needed: Int
     let note: String
+    var participants: [String] = []
 }

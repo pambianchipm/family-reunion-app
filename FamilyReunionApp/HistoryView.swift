@@ -62,9 +62,9 @@ private struct YearCard: View {
 
                 VStack(alignment: .trailing, spacing: CrestSpacing.sm) {
                     StatusPill(text: "\(reunion.attendees.count) attended", color: .crestGold)
-                    Image(systemName: "chevron.right.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(.crestNavy)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -138,6 +138,7 @@ struct YearScrapbookView: View {
                     }
                     Spacer()
                 }
+                .crestInset(.gold)
             }
         }
         .crestCard()
@@ -162,6 +163,7 @@ struct YearScrapbookView: View {
 
                     Spacer()
                 }
+                .crestInset(.white)
             }
         }
         .crestCard()
@@ -192,7 +194,12 @@ struct YearScrapbookView: View {
 
             LazyVGrid(columns: columns, spacing: CrestSpacing.md) {
                 ForEach(reunion.media) { item in
-                    MediaTile(item: item)
+                    NavigationLink {
+                        MediaDetailView(item: item)
+                    } label: {
+                        MediaTile(item: item)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -203,20 +210,23 @@ struct YearScrapbookView: View {
             SectionHeader(title: "Family memories")
 
             ForEach(reunion.memories) { memory in
-                VStack(alignment: .leading, spacing: CrestSpacing.xs) {
-                    Text(memory.title)
-                        .font(.headline)
-                        .foregroundStyle(.crestInk)
-                    Text(memory.body)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("From \(memory.author)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.crestCrimson)
+                NavigationLink {
+                    MemoryDetailView(memory: memory)
+                } label: {
+                    VStack(alignment: .leading, spacing: CrestSpacing.xs) {
+                        Text(memory.title)
+                            .font(.headline)
+                            .foregroundStyle(.crestInk)
+                        Text(memory.body)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("From \(memory.author)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.crestCrimson)
+                    }
+                    .crestInset(.white)
                 }
-                .padding()
-                .background(.white.opacity(0.72))
-                .clipShape(RoundedRectangle(cornerRadius: CrestRadius.md, style: .continuous))
+                .buttonStyle(.plain)
             }
         }
         .crestCard()
