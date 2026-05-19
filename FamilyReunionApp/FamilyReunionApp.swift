@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -6,5 +7,6 @@ struct FamilyReunionApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: [StoredReunion.self, StoredRSVP.self, AppSession.self])
     }
 }

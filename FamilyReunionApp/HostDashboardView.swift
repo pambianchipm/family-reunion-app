@@ -1,8 +1,10 @@
 import SwiftUI
+import UIKit
 
 private enum DashboardSection: String, CaseIterable, Identifiable {
     case overview = "Overview"
     case invites = "Invites"
+    case rsvps = "RSVPs"
     case planning = "Planning"
     case archive = "Archive"
 
@@ -13,12 +15,29 @@ struct HostDashboardView: View {
     let reunion: Reunion
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.createDemoReunion) private var createDemoReunion
+    @Environment(\.publishDemoReunion) private var publishDemoReunion
     @State private var selectedSection: DashboardSection = .overview
     @State private var showingNewReunion = false
     @State private var selectedTask: DashboardDemoTask?
     @State private var copiedInvite = false
-    @State private var claimedSignUpIDs: Set<String> = []
     @State private var showingArchivePublish = false
+    @State private var completedTaskTitles: Set<String> = []
+    @State private var localAnnouncements: [Announcement]
+    @State private var localPolls: [Poll]
+    @State private var localSchedule: [ScheduleItem]
+    @State private var localSignUps: [SignUp]
+    @State private var showingAnnouncementComposer = false
+    @State private var showingPollComposer = false
+    @State private var showingScheduleComposer = false
+
+    init(reunion: Reunion) {
+        self.reunion = reunion
+        _localAnnouncements = State(initialValue: reunion.announcements)
+        _localPolls = State(initialValue: reunion.polls)
+        _localSchedule = State(initialValue: reunion.schedule)
+        _localSignUps = State(initialValue: reunion.signUps)
+    }
 
     var body: some View {
         ScrollView {
@@ -55,17 +74,23 @@ struct HostDashboardView: View {
         }
         .sheet(isPresented: $showingNewReunion) {
             NavigationStack {
-                NewReunionWizardView(previousReunion: reunion)
+                NewReunionWizardView(previousReunion: reunion) { newReunion in
+                    createDemoReunion(newReunion)
+                }
             }
         }
         .sheet(item: $selectedTask) { task in
             NavigationStack {
-                DashboardTaskDetailView(task: task)
+                DashboardTaskDetailView(task: task) {
+                    completedTaskTitles.insert(task.title)
+                }
             }
         }
         .sheet(isPresented: $showingArchivePublish) {
             NavigationStack {
-                ArchivePublishView(reunion: reunion)
+                ArchivePublishView(reunion: reunion) {
+                    publishDemoReunion(reunion)
+                }
             }
         }
     }
@@ -77,6 +102,8 @@ struct HostDashboardView: View {
             overview
         case .invites:
             invites
+        case .rsvps:
+            HostRSVPBoardView(attendees: reunion.attendees)
         case .planning:
             planning
         case .archive:
@@ -108,8 +135,13 @@ struct HostDashboardView: View {
             checklistButton(title: "Pick archive cover photo", detail: "Choose a strong hero photo before publishing the year scrapbook.", isComplete: false)
 
             HStack(spacing: CrestSpacing.sm) {
-                StatCard(value: "18", label: "going", systemImage: "checkmark.circle.fill")
-                StatCard(value: "9", label: "maybe", systemImage: "questionmark.circle.fill")
+                StatCard(value: "\(rsvpCount(.going))", label: "going", systemImage: "checkmark.circle.fill")
+                StatCard(value: "\(rsvpCount(.maybe))", label: "maybe", systemImage: "questionmark.circle.fill")
+            }
+
+            HStack(spacing: CrestSpacing.sm) {
+                StatCard(value: "\(noResponseCount)", label: "no response", systemImage: "envelope.badge")
+                StatCard(value: "\(volunteerCount)", label: "volunteers", systemImage: "hands.sparkles.fill")
             }
         }
         .crestCard()
@@ -126,6 +158,7 @@ struct HostDashboardView: View {
                 .crestInset(.white)
 
             Button {
+                UIPasteboard.general.string = "https://family.example/join/CHASE-\(reunion.year)"
                 copiedInvite = true
             } label: {
                 Label(copiedInvite ? "Invite Link Copied" : "Copy Invite Link", systemImage: "doc.on.doc.fill")
@@ -141,21 +174,158 @@ struct HostDashboardView: View {
 
     private var planning: some View {
         VStack(alignment: .leading, spacing: CrestSpacing.md) {
-            SectionHeader(title: "Active planning")
+            announcementsManager
+            pollsManager
+            scheduleManager
+            signUpsManager
+        }
+    }
 
-            ForEach(reunion.signUps) { signUp in
+    private var announcementsManager: some View {
+        VStack(alignment: .leading, spacing: CrestSpacing.md) {
+            SectionHeader(title: "Announcements", actionTitle: "New") {
+                showingAnnouncementComposer = true
+            }
+
+            ForEach(localAnnouncements) { announcement in
+                VStack(alignment: .leading, spacing: CrestSpacing.sm) {
+                    HStack {
+                        Text(announcement.title)
+                            .font(.headline)
+                            .foregroundStyle(.crestInk)
+                        Spacer()
+                        if announcement.isPinned {
+                            StatusPill(text: "Pinned", color: .crestGold)
+                        }
+                    }
+
+                    Text(announcement.body)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Button {
+                        togglePinned(announcement)
+                    } label: {
+                        Label(announcement.isPinned ? "Unpin from Home" : "Pin to Home", systemImage: announcement.isPinned ? "pin.slash.fill" : "pin.fill")
+                    }
+                    .buttonStyle(SecondaryCrestButtonStyle())
+                }
+                .crestInset(.white)
+            }
+        }
+        .crestCard()
+        .sheet(isPresented: $showingAnnouncementComposer) {
+            NavigationStack {
+                AnnouncementComposerView { announcement in
+                    localAnnouncements.insert(announcement, at: 0)
+                    showingAnnouncementComposer = false
+                }
+            }
+        }
+    }
+
+    private var pollsManager: some View {
+        VStack(alignment: .leading, spacing: CrestSpacing.md) {
+            SectionHeader(title: "Polls", actionTitle: "New") {
+                showingPollComposer = true
+            }
+
+            ForEach(localPolls) { poll in
+                VStack(alignment: .leading, spacing: CrestSpacing.sm) {
+                    HStack {
+                        Text(poll.question)
+                            .font(.headline)
+                            .foregroundStyle(.crestInk)
+                        Spacer()
+                        StatusPill(text: poll.leadingOption, color: .crestGold)
+                    }
+
+                    ForEach(poll.options, id: \.self) { option in
+                        HStack {
+                            Text(option)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text("\(poll.results[option] ?? 0)")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.crestNavy)
+                        }
+                    }
+                }
+                .crestInset(.mist)
+            }
+        }
+        .crestCard()
+        .sheet(isPresented: $showingPollComposer) {
+            NavigationStack {
+                PollComposerView { poll in
+                    localPolls.insert(poll, at: 0)
+                    showingPollComposer = false
+                }
+            }
+        }
+    }
+
+    private var scheduleManager: some View {
+        VStack(alignment: .leading, spacing: CrestSpacing.md) {
+            SectionHeader(title: "Schedule editor", actionTitle: "Add") {
+                showingScheduleComposer = true
+            }
+
+            ForEach(localSchedule) { item in
+                HStack(alignment: .top, spacing: CrestSpacing.md) {
+                    VStack(spacing: 2) {
+                        Text(item.day)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.crestCrimson)
+                        Text(item.time)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: 72)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.title)
+                            .font(.headline)
+                            .foregroundStyle(.crestInk)
+                        Text(item.location)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+                }
+                .crestInset(.white)
+            }
+        }
+        .crestCard()
+        .sheet(isPresented: $showingScheduleComposer) {
+            NavigationStack {
+                ScheduleComposerView { item in
+                    localSchedule.append(item)
+                    showingScheduleComposer = false
+                }
+            }
+        }
+    }
+
+    private var signUpsManager: some View {
+        VStack(alignment: .leading, spacing: CrestSpacing.md) {
+            SectionHeader(title: "Sign-up management")
+
+            ForEach(localSignUps) { signUp in
                 VStack(alignment: .leading, spacing: CrestSpacing.xs) {
                     HStack {
                         Text(signUp.title)
                             .font(.headline)
                             .foregroundStyle(.crestInk)
                         Spacer()
-                        Text("\(claimedCount(for: signUp))/\(signUp.needed)")
+                        Text("\(signUp.claimed)/\(signUp.needed)")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.crestCrimson)
                     }
 
-                    ProgressView(value: Double(claimedCount(for: signUp)), total: Double(signUp.needed))
+                    ProgressView(value: Double(signUp.claimed), total: Double(signUp.needed))
                         .tint(.crestGold)
 
                     Text(signUp.note)
@@ -163,16 +333,15 @@ struct HostDashboardView: View {
                         .foregroundStyle(.secondary)
 
                     if !signUp.participants.isEmpty {
-                        FlowTagRow(items: signUp.participants + (claimedSignUpIDs.contains(signUp.id) ? ["You"] : []))
+                        FlowTagRow(items: signUp.participants)
                     }
 
                     Button {
-                        claimedSignUpIDs.insert(signUp.id)
+                        addDemoParticipant(to: signUp)
                     } label: {
-                        Label(claimedSignUpIDs.contains(signUp.id) ? "Claimed" : "Claim a Spot", systemImage: "hand.raised.fill")
+                        Label("Add Demo Participant", systemImage: "person.badge.plus.fill")
                     }
                     .buttonStyle(PrimaryCrestButtonStyle())
-                    .disabled(claimedSignUpIDs.contains(signUp.id))
                 }
                 .crestInset(.mist)
             }
@@ -203,16 +372,67 @@ struct HostDashboardView: View {
     }
 
     private func checklistButton(title: String, detail: String, isComplete: Bool) -> some View {
-        Button {
-            selectedTask = DashboardDemoTask(title: title, detail: detail, isComplete: isComplete)
+        let isTaskComplete = isComplete || completedTaskTitles.contains(title)
+
+        return Button {
+            selectedTask = DashboardDemoTask(title: title, detail: detail, isComplete: isTaskComplete)
         } label: {
-            DashboardChecklistRow(title: title, isComplete: isComplete)
+            DashboardChecklistRow(title: title, isComplete: isTaskComplete)
         }
         .buttonStyle(.plain)
     }
 
-    private func claimedCount(for signUp: SignUp) -> Int {
-        signUp.claimed + (claimedSignUpIDs.contains(signUp.id) ? 1 : 0)
+    private func rsvpStatus(for index: Int) -> RSVPStatus? {
+        switch index % 5 {
+        case 0, 1:
+            .going
+        case 2:
+            .maybe
+        case 3:
+            .cannotMakeIt
+        default:
+            nil
+        }
+    }
+
+    private func rsvpCount(_ status: RSVPStatus) -> Int {
+        reunion.attendees.indices.filter { rsvpStatus(for: $0) == status }.count
+    }
+
+    private var noResponseCount: Int {
+        reunion.attendees.indices.filter { rsvpStatus(for: $0) == nil }.count
+    }
+
+    private var volunteerCount: Int {
+        max(2, reunion.attendees.count / 3)
+    }
+
+    private func togglePinned(_ announcement: Announcement) {
+        localAnnouncements = localAnnouncements.map { item in
+            guard item.id == announcement.id else { return item }
+            return Announcement(
+                id: item.id,
+                title: item.title,
+                body: item.body,
+                isPinned: !item.isPinned,
+                postedBy: item.postedBy,
+                postedDate: item.postedDate,
+                audience: item.audience
+            )
+        }
+    }
+
+    private func addDemoParticipant(to signUp: SignUp) {
+        guard let index = localSignUps.firstIndex(where: { $0.id == signUp.id }) else { return }
+        let participant = "Demo helper \(signUp.participants.count + 1)"
+        localSignUps[index] = SignUp(
+            id: signUp.id,
+            title: signUp.title,
+            claimed: min(signUp.claimed + 1, signUp.needed),
+            needed: signUp.needed,
+            note: signUp.note,
+            participants: signUp.participants + [participant]
+        )
     }
 }
 
@@ -223,8 +443,312 @@ private struct DashboardDemoTask: Identifiable {
     let isComplete: Bool
 }
 
+private enum HostRSVPFilter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case going = "Going"
+    case maybe = "Maybe"
+    case notGoing = "Can't"
+    case noResponse = "No response"
+
+    var id: String { rawValue }
+}
+
+private struct HostRSVPBoardView: View {
+    let attendees: [Person]
+
+    @State private var filter: HostRSVPFilter = .all
+
+    private var visibleAttendees: [(Int, Person)] {
+        Array(attendees.enumerated()).filter { index, _ in
+            switch filter {
+            case .all:
+                true
+            case .going:
+                status(for: index) == .going
+            case .maybe:
+                status(for: index) == .maybe
+            case .notGoing:
+                status(for: index) == .cannotMakeIt
+            case .noResponse:
+                status(for: index) == nil
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CrestSpacing.md) {
+            SectionHeader(title: "RSVP board")
+
+            Picker("RSVP filter", selection: $filter) {
+                ForEach(HostRSVPFilter.allCases) { filter in
+                    Text(filter.rawValue).tag(filter)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            ForEach(visibleAttendees, id: \.1.id) { index, person in
+                let personStatus = status(for: index)
+
+                VStack(alignment: .leading, spacing: CrestSpacing.sm) {
+                    HStack(spacing: CrestSpacing.md) {
+                        AvatarView(person: person, size: 44)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(person.preferredName)
+                                .font(.headline)
+                                .foregroundStyle(.crestInk)
+                            Text(person.branch)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer()
+
+                        rsvpPill(for: personStatus)
+                    }
+
+                    if let personStatus, personStatus != .cannotMakeIt {
+                        Label(needsCopy(for: index), systemImage: "list.clipboard.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if personStatus == nil {
+                        Label("Needs a reminder from the host team.", systemImage: "envelope.badge.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .crestInset(.white)
+            }
+        }
+        .crestCard()
+    }
+
+    private func status(for index: Int) -> RSVPStatus? {
+        switch index % 5 {
+        case 0, 1:
+            .going
+        case 2:
+            .maybe
+        case 3:
+            .cannotMakeIt
+        default:
+            nil
+        }
+    }
+
+    private func needsCopy(for index: Int) -> String {
+        switch index % 3 {
+        case 0:
+            "Needs lodging, vegetarian meal noted."
+        case 1:
+            "Day visit only, can help with photos."
+        default:
+            "Cabin requested, no dietary needs."
+        }
+    }
+
+    private func rsvpPill(for status: RSVPStatus?) -> some View {
+        switch status {
+        case .going:
+            StatusPill(text: "Going", color: .crestGold)
+        case .maybe:
+            StatusPill(text: "Maybe", color: .crestRose, foreground: .crestCrimson)
+        case .cannotMakeIt:
+            StatusPill(text: "Can't", color: .crestMist, foreground: .crestNavy)
+        case nil:
+            StatusPill(text: "No response", color: .crestMist, foreground: .crestNavy)
+        }
+    }
+}
+
+private struct AnnouncementComposerView: View {
+    var onSave: (Announcement) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = "Packing reminder"
+    @State private var message = "Bring lawn chairs, sunscreen, and a reusable water bottle for Saturday."
+    @State private var isPinned = true
+
+    var body: some View {
+        composerShell(title: "New announcement") {
+            TextField("Title", text: $title)
+                .crestFieldChrome()
+            TextField("Message", text: $message, axis: .vertical)
+                .crestFieldChrome()
+            Toggle("Pin on Home", isOn: $isPinned)
+                .tint(.crestCrimson)
+        } save: {
+            onSave(
+                Announcement(
+                    id: "announcement-\(UUID().uuidString)",
+                    title: title,
+                    body: message,
+                    isPinned: isPinned,
+                    postedBy: "Host team",
+                    postedDate: "Demo now",
+                    audience: "All attendees"
+                )
+            )
+        }
+    }
+
+    private func composerShell<Content: View>(title: String, @ViewBuilder content: () -> Content, save: @escaping () -> Void) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: CrestSpacing.lg) {
+                Text(title)
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(.crestInk)
+                    .crestCard()
+
+                VStack(alignment: .leading, spacing: CrestSpacing.md) {
+                    content()
+                }
+                .crestCard()
+
+                Button(action: save) {
+                    Text("Save")
+                }
+                .buttonStyle(PrimaryCrestButtonStyle())
+            }
+            .padding(CrestSpacing.md)
+        }
+        .porcelainBackground()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        }
+    }
+}
+
+private struct PollComposerView: View {
+    var onSave: (Poll) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var question = "Which group activity should we add?"
+    @State private var options = "Boat ride, Trivia night, Family walk"
+    @State private var deadline = "Closes July 1"
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: CrestSpacing.lg) {
+                Text("New poll")
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(.crestInk)
+                    .crestCard()
+
+                VStack(alignment: .leading, spacing: CrestSpacing.md) {
+                    TextField("Question", text: $question)
+                        .crestFieldChrome()
+                    TextField("Options separated by commas", text: $options, axis: .vertical)
+                        .crestFieldChrome()
+                    TextField("Deadline", text: $deadline)
+                        .crestFieldChrome()
+                }
+                .crestCard()
+
+                Button {
+                    let parsedOptions = options
+                        .split(separator: ",")
+                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                    let safeOptions = parsedOptions.isEmpty ? ["Yes", "No"] : parsedOptions
+                    onSave(
+                        Poll(
+                            id: "poll-\(UUID().uuidString)",
+                            question: question,
+                            deadline: deadline,
+                            options: safeOptions,
+                            leadingOption: safeOptions.first ?? "Yes",
+                            results: Dictionary(uniqueKeysWithValues: safeOptions.map { ($0, 0) })
+                        )
+                    )
+                } label: {
+                    Text("Create Poll")
+                }
+                .buttonStyle(PrimaryCrestButtonStyle())
+            }
+            .padding(CrestSpacing.md)
+        }
+        .porcelainBackground()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        }
+    }
+}
+
+private struct ScheduleComposerView: View {
+    var onSave: (ScheduleItem) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var day = "Saturday"
+    @State private var time = "3:00 PM"
+    @State private var title = "Family trivia"
+    @State private var location = "Pavilion"
+    @State private var note = "Bring one fun fact about your branch."
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: CrestSpacing.lg) {
+                Text("Add schedule item")
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(.crestInk)
+                    .crestCard()
+
+                VStack(alignment: .leading, spacing: CrestSpacing.md) {
+                    TextField("Day", text: $day)
+                        .crestFieldChrome()
+                    TextField("Time", text: $time)
+                        .crestFieldChrome()
+                    TextField("Title", text: $title)
+                        .crestFieldChrome()
+                    TextField("Location", text: $location)
+                        .crestFieldChrome()
+                    TextField("Note", text: $note, axis: .vertical)
+                        .crestFieldChrome()
+                }
+                .crestCard()
+
+                Button {
+                    onSave(
+                        ScheduleItem(
+                            id: "schedule-\(UUID().uuidString)",
+                            day: day,
+                            time: time,
+                            title: title,
+                            location: location,
+                            note: note,
+                            detail: "This schedule item was added in host demo mode.",
+                            packingNote: "The host will confirm what attendees should bring."
+                        )
+                    )
+                } label: {
+                    Text("Add Item")
+                }
+                .buttonStyle(PrimaryCrestButtonStyle())
+            }
+            .padding(CrestSpacing.md)
+        }
+        .porcelainBackground()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Cancel") {
+                    dismiss()
+                }
+            }
+        }
+    }
+}
+
 private struct DashboardTaskDetailView: View {
     let task: DashboardDemoTask
+    var onComplete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var markedComplete = false
@@ -246,6 +770,7 @@ private struct DashboardTaskDetailView: View {
 
                 Button {
                     markedComplete = true
+                    onComplete()
                 } label: {
                     Label(markedComplete ? "Marked Complete" : "Mark Complete", systemImage: "checkmark.circle.fill")
                 }
@@ -272,6 +797,7 @@ private struct DashboardTaskDetailView: View {
 
 private struct ArchivePublishView: View {
     let reunion: Reunion
+    var onPublish: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var didPublish = false
@@ -301,6 +827,7 @@ private struct ArchivePublishView: View {
 
                 Button {
                     didPublish = true
+                    onPublish()
                 } label: {
                     Label(didPublish ? "Scrapbook Published" : "Publish Demo Scrapbook", systemImage: "book.closed.fill")
                 }

@@ -1,9 +1,12 @@
+import SwiftData
 import SwiftUI
 
 struct RSVPView: View {
     let reunion: Reunion
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Binding private var savedStatus: RSVPStatus?
     @State private var status: RSVPStatus = .going
     @State private var adults = 2
     @State private var children = 1
@@ -13,12 +16,19 @@ struct RSVPView: View {
     @State private var volunteerForPhotos = true
     @State private var didSubmit = false
 
+    init(reunion: Reunion, savedStatus: Binding<RSVPStatus?> = .constant(nil)) {
+        self.reunion = reunion
+        _savedStatus = savedStatus
+        _status = State(initialValue: savedStatus.wrappedValue ?? .going)
+        _didSubmit = State(initialValue: savedStatus.wrappedValue != nil)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: CrestSpacing.lg) {
                 header
                 if didSubmit {
-                    DemoSuccessBanner(message: "RSVP saved for this demo session.")
+                    DemoSuccessBanner(message: "RSVP saved on this device.")
                 }
                 household
                 logistics
@@ -37,6 +47,24 @@ struct RSVPView: View {
                 }
             }
         }
+        .onAppear(perform: loadPersistedRSVP)
+    }
+
+    private func loadPersistedRSVP() {
+        guard let stored = ReunionPersistence.rsvp(for: reunion.id, in: modelContext) else {
+            return
+        }
+        if let persistedStatus = stored.status {
+            status = persistedStatus
+            savedStatus = persistedStatus
+            didSubmit = true
+        }
+        adults = stored.adults
+        children = stored.children
+        needsLodging = stored.needsLodging
+        dietaryNeeds = stored.dietaryNeeds
+        accessibilityNeeds = stored.accessibilityNeeds
+        volunteerForPhotos = stored.volunteerForPhotos
     }
 
     private var header: some View {
@@ -124,6 +152,18 @@ struct RSVPView: View {
 
     private var submit: some View {
         Button {
+            ReunionPersistence.saveRSVP(
+                reunionID: reunion.id,
+                status: status,
+                adults: adults,
+                children: children,
+                needsLodging: needsLodging,
+                dietaryNeeds: dietaryNeeds,
+                accessibilityNeeds: accessibilityNeeds,
+                volunteerForPhotos: volunteerForPhotos,
+                in: modelContext
+            )
+            savedStatus = status
             didSubmit = true
         } label: {
             Text(didSubmit ? "Update RSVP" : "Save RSVP")
@@ -136,4 +176,5 @@ struct RSVPView: View {
     NavigationStack {
         RSVPView(reunion: MockData.currentReunion)
     }
+    .modelContainer(for: [StoredReunion.self, StoredRSVP.self, AppSession.self], inMemory: true)
 }

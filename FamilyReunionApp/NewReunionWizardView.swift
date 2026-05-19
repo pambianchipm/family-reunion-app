@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NewReunionWizardView: View {
     let previousReunion: Reunion
+    var onCreate: (Reunion) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
     @State private var step = 0
@@ -175,6 +176,7 @@ struct NewReunionWizardView: View {
 
             Button {
                 if step == stepTitles.count - 1 {
+                    onCreate(createdReunion)
                     didCreate = true
                 } else {
                     step += 1
@@ -236,6 +238,33 @@ struct NewReunionWizardView: View {
             .padding(CrestSpacing.md)
         }
         .porcelainBackground()
+    }
+
+    private var createdReunion: Reunion {
+        Reunion(
+            id: String(year),
+            year: year,
+            state: .planning,
+            title: "Chase Family Reunion \(year)",
+            dateRange: dateRange,
+            location: location,
+            venueNotes: lodging,
+            theme: theme,
+            hosts: previousReunion.hosts,
+            attendees: previousReunion.attendees,
+            coverLabel: location.components(separatedBy: ",").first ?? location,
+            notableMoments: [
+                "New reunion created from the host wizard.",
+                "Schedule source: \(scheduleSource).",
+                "Invite code prepared for family sharing."
+            ],
+            memories: [],
+            media: previousReunion.media,
+            schedule: previousReunion.schedule,
+            polls: previousReunion.polls,
+            announcements: previousReunion.announcements,
+            signUps: previousReunion.signUps
+        )
     }
 }
 

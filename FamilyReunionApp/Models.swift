@@ -1,6 +1,6 @@
 import Foundation
 
-enum ReunionState: String, CaseIterable, Identifiable {
+enum ReunionState: String, CaseIterable, Identifiable, Codable {
     case planning
     case live
     case archive
@@ -19,7 +19,7 @@ enum ReunionState: String, CaseIterable, Identifiable {
     }
 }
 
-enum RSVPStatus: String, CaseIterable, Identifiable {
+enum RSVPStatus: String, CaseIterable, Identifiable, Codable {
     case going = "Going"
     case maybe = "Maybe"
     case cannotMakeIt = "Can't make it"
@@ -27,7 +27,7 @@ enum RSVPStatus: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum AvatarTone: String {
+enum AvatarTone: String, Codable {
     case crimson
     case gold
     case navy
@@ -35,7 +35,7 @@ enum AvatarTone: String {
     case rose
 }
 
-struct Person: Identifiable {
+struct Person: Identifiable, Codable {
     let id: String
     let preferredName: String
     let branch: String
@@ -48,7 +48,7 @@ struct Person: Identifiable {
     var contactNote: String = "Contact details are shared with approved family members only."
 }
 
-struct Reunion: Identifiable {
+struct Reunion: Identifiable, Codable {
     let id: String
     let year: Int
     let state: ReunionState
@@ -69,7 +69,7 @@ struct Reunion: Identifiable {
     let signUps: [SignUp]
 }
 
-struct ScheduleItem: Identifiable {
+struct ScheduleItem: Identifiable, Codable {
     let id: String
     let day: String
     let time: String
@@ -80,7 +80,7 @@ struct ScheduleItem: Identifiable {
     var packingNote: String = "Bring comfortable shoes, water, and anything your household needs."
 }
 
-struct MediaItem: Identifiable {
+struct MediaItem: Identifiable, Codable {
     let id: String
     let title: String
     let caption: String
@@ -92,7 +92,7 @@ struct MediaItem: Identifiable {
     var reactions: Int = 0
 }
 
-struct Memory: Identifiable {
+struct Memory: Identifiable, Codable {
     let id: String
     let title: String
     let body: String
@@ -100,7 +100,7 @@ struct Memory: Identifiable {
     var year: Int? = nil
 }
 
-struct Poll: Identifiable {
+struct Poll: Identifiable, Codable {
     let id: String
     let question: String
     let deadline: String
@@ -109,7 +109,7 @@ struct Poll: Identifiable {
     var results: [String: Int] = [:]
 }
 
-struct Announcement: Identifiable {
+struct Announcement: Identifiable, Codable {
     let id: String
     let title: String
     let body: String
@@ -119,7 +119,7 @@ struct Announcement: Identifiable {
     var audience: String = "All family members"
 }
 
-struct SignUp: Identifiable {
+struct SignUp: Identifiable, Codable {
     let id: String
     let title: String
     let claimed: Int

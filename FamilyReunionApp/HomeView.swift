@@ -1,10 +1,19 @@
+import SwiftData
 import SwiftUI
 
 struct HomeView: View {
     let reunion: Reunion
+    @Binding var isCurrentUserHost: Bool
 
+    @Environment(\.modelContext) private var modelContext
     @State private var showingRSVP = false
     @State private var showingDashboard = false
+    @State private var savedRSVPStatus: RSVPStatus?
+
+    init(reunion: Reunion, isCurrentUserHost: Binding<Bool> = .constant(false)) {
+        self.reunion = reunion
+        _isCurrentUserHost = isCurrentUserHost
+    }
 
     var body: some View {
         ScrollView {
@@ -13,6 +22,7 @@ struct HomeView: View {
                 quickStats
                 planningActions
                 latestAnnouncement
+                familyMemories
                 memoryStrip
             }
             .padding(CrestSpacing.md)
@@ -20,17 +30,27 @@ struct HomeView: View {
         .porcelainBackground()
         .navigationTitle("Home")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarLeading) {
                 Button {
-                    showingDashboard = true
+                    isCurrentUserHost.toggle()
                 } label: {
-                    Label("Host Dashboard", systemImage: "slider.horizontal.3")
+                    Label(isCurrentUserHost ? "Host mode" : "Attendee mode", systemImage: isCurrentUserHost ? "person.badge.key.fill" : "person.fill")
+                }
+            }
+
+            if isCurrentUserHost {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingDashboard = true
+                    } label: {
+                        Label("Host Dashboard", systemImage: "slider.horizontal.3")
+                    }
                 }
             }
         }
         .sheet(isPresented: $showingRSVP) {
             NavigationStack {
-                RSVPView(reunion: reunion)
+                RSVPView(reunion: reunion, savedStatus: $savedRSVPStatus)
             }
         }
         .sheet(isPresented: $showingDashboard) {
@@ -38,6 +58,14 @@ struct HomeView: View {
                 HostDashboardView(reunion: reunion)
             }
         }
+        .onAppear(perform: loadPersistedRSVPStatus)
+        .onChange(of: reunion.id) { _, _ in
+            loadPersistedRSVPStatus()
+        }
+    }
+
+    private func loadPersistedRSVPStatus() {
+        savedRSVPStatus = ReunionPersistence.rsvp(for: reunion.id, in: modelContext)?.status
     }
 
     private var hero: some View {
@@ -47,7 +75,11 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: CrestSpacing.sm) {
                 HStack {
                     StatusPill(text: reunion.state.title, color: .crestGold)
-                    StatusPill(text: "Host tools enabled", color: .crestRose, foreground: .crestCrimson)
+                    StatusPill(
+                        text: isCurrentUserHost ? "Host tools enabled" : "Attendee view",
+                        color: isCurrentUserHost ? .crestRose : .crestMist,
+                        foreground: isCurrentUserHost ? .crestCrimson : .crestNavy
+                    )
                 }
 
                 Text(reunion.title)
@@ -101,11 +133,11 @@ struct HomeView: View {
                 } label: {
                     HStack(alignment: .center, spacing: CrestSpacing.md) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Are you coming this year?")
+                            Text(rsvpTitle)
                                 .font(.headline)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.9)
-                            Text("RSVP for your household, lodging, and dietary needs.")
+                            Text(rsvpSubtitle)
                                 .font(.caption)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -151,6 +183,29 @@ struct HomeView: View {
         .crestCard()
     }
 
+    private var rsvpTitle: String {
+        guard let savedRSVPStatus else {
+            return "Are you coming this year?"
+        }
+
+        switch savedRSVPStatus {
+        case .going:
+            return "You're going"
+        case .maybe:
+            return "You're marked maybe"
+        case .cannotMakeIt:
+            return "You can't make it"
+        }
+    }
+
+    private var rsvpSubtitle: String {
+        guard savedRSVPStatus != nil else {
+            return "RSVP for your household, lodging, and dietary needs."
+        }
+
+        return "Update your household, lodging, dietary, or accessibility details."
+    }
+
     private var latestAnnouncement: some View {
         VStack(alignment: .leading, spacing: CrestSpacing.md) {
             SectionHeader(title: "Pinned announcement")
@@ -181,6 +236,40 @@ struct HomeView: View {
                     }
                 }
                 .buttonStyle(.plain)
+            } else {
+                Label("No pinned updates right now. Check back closer to reunion weekend.", systemImage: "bell")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .crestInset(.white)
+            }
+        }
+        .crestCard()
+    }
+
+    private var familyMemories: some View {
+        VStack(alignment: .leading, spacing: CrestSpacing.md) {
+            SectionHeader(title: "Family memories")
+
+            ForEach(reunion.memories) { memory in
+                NavigationLink {
+                    MemoryDetailView(memory: memory)
+                } label: {
+                    VStack(alignment: .leading, spacing: CrestSpacing.xs) {
+                        Text(memory.title)
+                            .font(.headline)
+                            .foregroundStyle(.crestInk)
+                        Text(memory.body)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                        Text("From \(memory.author)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.crestCrimson)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .crestInset(.white)
+                }
+                .buttonStyle(.plain)
             }
         }
         .crestCard()
@@ -188,7 +277,7 @@ struct HomeView: View {
 
     private var memoryStrip: some View {
         VStack(alignment: .leading, spacing: CrestSpacing.md) {
-            SectionHeader(title: "Memory strip")
+            SectionHeader(title: "Recent album uploads")
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: CrestSpacing.md) {

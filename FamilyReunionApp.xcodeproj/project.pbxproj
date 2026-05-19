@@ -22,6 +22,8 @@
 		0A10000D000000000000000D /* HostDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A20000D000000000000000D /* HostDashboardView.swift */; };
 		0A10000E000000000000000E /* NewReunionWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A20000E000000000000000E /* NewReunionWizardView.swift */; };
 		0A10000F000000000000000F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A20000F000000000000000F /* Assets.xcassets */; };
+		0A1000100000000000000010 /* SwiftDataModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2000110000000000000011 /* SwiftDataModels.swift */; };
+		0A1000110000000000000011 /* ReunionPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2000120000000000000012 /* ReunionPersistence.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -41,6 +43,8 @@
 		0A20000E000000000000000E /* NewReunionWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewReunionWizardView.swift; sourceTree = "<group>"; };
 		0A20000F000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0A2000100000000000000010 /* FamilyReunionApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FamilyReunionApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A2000110000000000000011 /* SwiftDataModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataModels.swift; sourceTree = "<group>"; };
+		0A2000120000000000000012 /* ReunionPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReunionPersistence.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -79,6 +83,8 @@
 				0A20000C000000000000000C /* HistoryView.swift */,
 				0A20000D000000000000000D /* HostDashboardView.swift */,
 				0A20000E000000000000000E /* NewReunionWizardView.swift */,
+				0A2000110000000000000011 /* SwiftDataModels.swift */,
+				0A2000120000000000000012 /* ReunionPersistence.swift */,
 				0A20000F000000000000000F /* Assets.xcassets */,
 			);
 			path = FamilyReunionApp;
@@ -175,6 +181,8 @@
 				0A10000C000000000000000C /* HistoryView.swift in Sources */,
 				0A10000D000000000000000D /* HostDashboardView.swift in Sources */,
 				0A10000E000000000000000E /* NewReunionWizardView.swift in Sources */,
+				0A1000100000000000000010 /* SwiftDataModels.swift in Sources */,
+				0A1000110000000000000011 /* ReunionPersistence.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
